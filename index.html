@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Workflo | AI Workforce for the Built World</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            950: '#020617', // Deepest Navy
+                            900: '#0a0f1e', // Surface Navy
+                            800: '#111827', // Card Background
+                        },
+                        safety: {
+                            DEFAULT: '#FFB800', // Safety Orange
+                            hover: '#FFCA3A',
+                            dim: 'rgba(255, 184, 0, 0.15)',
+                        },
+                        steel: {
+                            dark: '#475569',
+                            DEFAULT: '#94a3b8',
+                            light: '#e2e8f0',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Manrope', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    backgroundImage: {
+                        'grid-pattern': "linear-gradient(to right, #1e293b 1px, transparent 1px), linear-gradient(to bottom, #1e293b 1px, transparent 1px)",
+                        'blueprint': "linear-gradient(#1e293b 1px, transparent 1px), linear-gradient(90deg, #1e293b 1px, transparent 1px)",
+                        'radial-glow': "radial-gradient(circle at center, rgba(255, 184, 0, 0.08) 0%, transparent 70%)",
+                    },
+                    animation: {
+                        'scan': 'scan 3s linear infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'float-delayed': 'float 6s ease-in-out 3s infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        scan: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100%)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020617;
+            color: white;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Ambient Noise Texture */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FFB800; 
+        }
+
+        /* Advanced Glassmorphism */
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(17, 24, 39, 0.7) 0%, rgba(2, 6, 23, 0.8) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 184, 0, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 184, 0, 0.05);
+        }
+
+        /* Blueprint Grid Background */
+        .bg-blueprint-grid {
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* Mobile Optimization */
+        button, a {
+            min-height: 44px;
+            min-width: 44px;
+        }
+    </style>
+</head>
+<body>
+    <div class="noise-overlay"></div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- COMPONENTS ---
+
+        // 1. Navigation
+        const Navbar = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [scrolled, setScrolled] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 20);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            return (
+                <nav className={`fixed top-0 w-full z-50 transition-all duration-300 border-b ${scrolled ? 'bg-[#020617]/90 backdrop-blur-xl border-white/5' : 'bg-transparent border-transparent'}`}>
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 bg-safety rounded flex items-center justify-center shadow-[0_0_15px_rgba(255,184,0,0.4)]">
+                                <span className="font-display font-extrabold text-navy-950 text-xl">W</span>
+                            </div>
+                            <span className="font-display font-bold text-xl tracking-tight text-white hidden sm:block">WORKFLO</span>
+                        </div>
+
+                        <div className="hidden md:flex items-center gap-10 text-sm font-medium text-steel-light">
+                            {['Construction', 'Real Estate', 'Hospitality'].map((item) => (
+                                <a key={item} href="#" className="relative group overflow-hidden">
+                                    <span className="relative z-10 group-hover:text-safety transition-colors duration-300">{item}</span>
+                                    <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-safety transition-all duration-300 group-hover:w-full"></span>
+                                </a>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <button className="hidden md:block bg-white/5 hover:bg-white/10 text-white px-5 py-2.5 text-sm font-semibold rounded border border-white/10 transition-all hover:border-safety/50">
+                                Login
+                            </button>
+                            <button 
+                                onClick={() => setIsOpen(!isOpen)}
+                                className="md:hidden text-white p-2"
+                                aria-label="Toggle menu"
+                            >
+                                {isOpen ? <i data-lucide="x" className="w-6 h-6" /> : <i data-lucide="menu" className="w-6 h-6" />}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className={`md:hidden absolute w-full bg-[#020617] border-b border-white/10 transition-all duration-300 overflow-hidden ${isOpen ? 'max-h-64' : 'max-h-0'}`}>
+                        <div className="px-4 py-6 space-y-4 flex flex-col">
+                            {['Construction', 'Real Estate', 'Hospitality', 'Login'].map((item) => (
+                                <a key={item} href="#" className="text-steel-light hover:text-safety font-medium text-lg px-2 py-1">
+                                    {item}
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+
+        // 2. Three.js Visual (Subtle Background)
+        const HeroVisual = () => {
+            const mountRef = useRef(null);
+
+            useEffect(() => {
+                if (!mountRef.current) return;
+                
+                const width = mountRef.current.clientWidth;
+                const height = mountRef.current.clientHeight;
+                const scene = new THREE.Scene();
+                scene.fog = new THREE.FogExp2(0x020617, 0.08);
+
+                const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+                camera.position.z = 8;
+
+                const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+                renderer.setSize(width, height);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                mountRef.current.appendChild(renderer.domElement);
+
+                // Particles
+                const particlesGeometry = new THREE.BufferGeometry();
+                const particlesCount = 60;
+                const posArray = new Float32Array(particlesCount * 3);
+                for(let i = 0; i < particlesCount * 3; i++) posArray[i] = (Math.random() - 0.5) * 12; 
+                particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+                const material = new THREE.PointsMaterial({ size: 0.12, color: 0xFFB800, transparent: true, opacity: 0.6 });
+                const particlesMesh = new THREE.Points(particlesGeometry, material);
+                scene.add(particlesMesh);
+                
+                // Lines
+                const lineMaterial = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.1 });
+                const linesGeometry = new THREE.BufferGeometry();
+                const linesMesh = new THREE.LineSegments(linesGeometry, lineMaterial);
+                scene.add(linesMesh);
+
+                let mouseX = 0;
+                let mouseY = 0;
+                const handleMouseMove = (event) => {
+                    mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                    mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+                };
+                window.addEventListener('mousemove', handleMouseMove);
+
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    particlesMesh.rotation.y += 0.0005;
+                    particlesMesh.rotation.x += 0.0005;
+                    linesMesh.rotation.y += 0.0005; // Sync rotation
+                    linesMesh.rotation.x += 0.0005;
+                    scene.rotation.y = mouseX * 0.05;
+                    scene.rotation.x = mouseY * 0.05;
+                    
+                    // Simple static connections for performance (re-calc only if needed, here just keeping simple)
+                    const positions = particlesMesh.geometry.attributes.position.array;
+                    const connections = [];
+                    for(let i=0; i<particlesCount; i++) {
+                        for(let j=i+1; j<particlesCount; j++) {
+                            const dx = positions[i*3] - positions[j*3];
+                            const dy = positions[i*3+1] - positions[j*3+1];
+                            const dz = positions[i*3+2] - positions[j*3+2];
+                            const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+                            if(dist < 3) connections.push(positions[i*3], positions[i*3+1], positions[i*3+2], positions[j*3], positions[j*3+1], positions[j*3+2]);
+                        }
+                    }
+                    linesGeometry.setAttribute('position', new THREE.Float32BufferAttribute(connections, 3));
+                    
+                    renderer.render(scene, camera);
+                };
+                animate();
+
+                const handleResize = () => {
+                    if (!mountRef.current) return;
+                    const newWidth = mountRef.current.clientWidth;
+                    const newHeight = mountRef.current.clientHeight;
+                    camera.aspect = newWidth / newHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(newWidth, newHeight);
+                };
+                window.addEventListener('resize', handleResize);
+
+                return () => {
+                    window.removeEventListener('mousemove', handleMouseMove);
+                    window.removeEventListener('resize', handleResize);
+                    if (mountRef.current) mountRef.current.removeChild(renderer.domElement);
+                    particlesGeometry.dispose();
+                    material.dispose();
+                    linesGeometry.dispose();
+                    lineMaterial.dispose();
+                };
+            }, []);
+
+            return <div ref={mountRef} className="w-full h-full absolute inset-0 z-0 opacity-50" />;
+        };
+
+        // 3. Floating Agent Card (New UX Element)
+        const FloatingAgentCard = () => {
+            return (
+                <div className="relative w-full max-w-sm mx-auto animate-float hidden lg:block perspective-1000">
+                    {/* Main Card */}
+                    <div className="glass-panel rounded-xl p-5 border-t border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] transform rotate-y-6 rotate-x-6 hover:rotate-0 transition-transform duration-500">
+                        {/* Header */}
+                        <div className="flex justify-between items-start mb-4">
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-safety to-yellow-600 flex items-center justify-center shadow-lg shadow-safety/20">
+                                    <i data-lucide="bot" className="w-7 h-7 text-navy-950"></i>
+                                </div>
+                                <div>
+                                    <h3 className="font-display font-bold text-white text-lg leading-tight">Foreman Agent</h3>
+                                    <div className="flex items-center gap-2 mt-1">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
+                                        <span className="text-xs font-mono text-green-400">ONLINE</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <i data-lucide="more-horizontal" className="text-steel-dark w-5 h-5"></i>
+                        </div>
+                        
+                        {/* Stats Grid */}
+                        <div className="grid grid-cols-2 gap-3 mb-4">
+                            <div className="bg-navy-950/50 rounded p-2 border border-white/5">
+                                <div className="text-steel-dark text-[10px] uppercase font-bold mb-1">Reply Speed</div>
+                                <div className="text-white font-mono text-sm">0.8s</div>
+                            </div>
+                            <div className="bg-navy-950/50 rounded p-2 border border-white/5">
+                                <div className="text-steel-dark text-[10px] uppercase font-bold mb-1">Active Jobs</div>
+                                <div className="text-white font-mono text-sm">14</div>
+                            </div>
+                        </div>
+
+                        {/* Activity Log */}
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-3 text-xs p-2 rounded bg-white/5 border border-white/5">
+                                <i data-lucide="check-circle" className="w-3 h-3 text-safety"></i>
+                                <span className="text-steel-light">Verified Docs for Project A</span>
+                            </div>
+                            <div className="flex items-center gap-3 text-xs p-2 rounded bg-white/5 border border-white/5 opacity-60">
+                                <i data-lucide="message-square" className="w-3 h-3 text-blue-400"></i>
+                                <span className="text-steel-light">Negotiating with Supplier...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Secondary Floating Element (Notification) */}
+                    <div className="absolute -right-8 top-1/2 glass-panel p-3 rounded-lg border border-green-500/30 flex items-center gap-3 animate-float-delayed shadow-xl">
+                        <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center text-green-400">
+                            <i data-lucide="dollar-sign" className="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div className="text-[10px] text-steel-dark uppercase font-bold">Money Saved</div>
+                            <div className="text-white font-bold text-sm">$4,250.00</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 4. Hero Section (Enhanced)
+        const Hero = () => {
+            return (
+                <section className="relative min-h-screen flex items-center pt-24 pb-12 overflow-hidden bg-[#020617]">
+                    {/* Background Layers */}
+                    <div className="absolute inset-0 bg-blueprint-grid opacity-[0.08] pointer-events-none"></div>
+                    <div className="absolute top-0 right-0 w-[60%] h-full bg-gradient-to-l from-[#020617] via-transparent to-transparent z-10"></div>
+                    
+                    {/* 3D Wrapper */}
+                    <div className="absolute right-0 top-0 w-full lg:w-[55%] h-full z-0 pointer-events-none opacity-80">
+                        <HeroVisual />
+                    </div>
+
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full relative z-20">
+                        <div className="grid lg:grid-cols-12 gap-12 items-center">
+                            
+                            {/* Left Content (Text) */}
+                            <div className="lg:col-span-7 flex flex-col justify-center">
+                                {/* Status Pill */}
+                                <div className="inline-flex items-center gap-3 px-3 py-1.5 border border-white/10 bg-white/5 rounded-full w-fit mb-8 backdrop-blur-md group hover:border-safety/30 transition-colors cursor-default">
+                                    <span className="relative flex h-2 w-2">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-safety opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-safety"></span>
+                                    </span>
+                                    <span className="text-steel-light text-xs font-medium tracking-wide">System Status: <span className="text-white font-bold">Ready to Hire</span></span>
+                                </div>
+                                
+                                <h1 className="font-display font-extrabold text-5xl sm:text-6xl md:text-7xl lg:text-[5rem] leading-[0.95] text-white mb-8 tracking-tight">
+                                    DIGITAL <br />
+                                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-safety via-yellow-200 to-white">EMPLOYEES</span> <br />
+                                    FOR HIRE.
+                                </h1>
+                                
+                                <div className="relative pl-6 border-l-2 border-safety/30 mb-10">
+                                    <p className="font-sans text-lg sm:text-xl text-steel-light max-w-lg leading-relaxed font-light">
+                                        Construction, Real Estate, and Hospitality run on Workflo. Don't buy complex software.
+                                        Hire <span className="text-white font-medium">Digital Foremen</span>, <span className="text-white font-medium">Leasing Agents</span>, and <span className="text-white font-medium">Concierges</span> that start working instantly.
+                                    </p>
+                                </div>
+                                
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <button className="group bg-safety hover:bg-white text-navy-950 font-bold px-8 py-4 rounded-sm transition-all duration-300 flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(255,184,0,0.3)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)]">
+                                        <span>HIRE AN AGENT</span>
+                                        <i data-lucide="briefcase" className="w-5 h-5 transition-transform group-hover:scale-110"></i>
+                                    </button>
+                                    <button className="px-8 py-4 border border-steel/20 text-white font-semibold rounded-sm hover:bg-white/5 transition-all flex items-center justify-center gap-2 group">
+                                        <i data-lucide="layout-grid" className="w-5 h-5 text-steel group-hover:text-safety transition-colors"></i>
+                                        <span>SEE OPEN JOBS</span>
+                                    </button>
+                                </div>
+
+                                {/* Social Proof / Tech Stack */}
+                                <div className="mt-12 pt-8 border-t border-white/5 flex flex-col sm:flex-row items-start sm:items-center gap-4 text-sm text-steel-dark">
+                                    <span className="font-mono text-xs uppercase tracking-wider">Trusted By:</span>
+                                    <div className="flex gap-4">
+                                        <div className="flex items-center gap-2 opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all">
+                                            <i data-lucide="building" className="w-4 h-4"></i>
+                                            <span className="font-bold">Greystar</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all">
+                                            <i data-lucide="hammer" className="w-4 h-4"></i>
+                                            <span className="font-bold">Bechtel</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all">
+                                            <i data-lucide="key" className="w-4 h-4"></i>
+                                            <span className="font-bold">Marriott</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Right Content (Visual Anchor) */}
+                            <div className="lg:col-span-5 relative h-full flex items-center justify-center lg:justify-end">
+                                <FloatingAgentCard />
+                                {/* Mobile visual fallback if needed, currently 3D bg handles it */}
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // 5. Bento Grid Section (Specific Verticals)
+        const BentoGrid = () => {
+            return (
+                <section className="py-24 sm:py-32 relative bg-[#020617] border-t border-white/5">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6">
+                        <div className="mb-16 md:flex justify-between items-end">
+                            <div>
+                                <h2 className="font-display font-bold text-3xl sm:text-4xl text-white mb-4">THE WORKFORCE</h2>
+                                <p className="text-steel max-w-md">Don't build complicated workflows. Just hire an expert.</p>
+                            </div>
+                            <div className="hidden md:flex items-center gap-2 text-safety text-sm font-mono mt-4 md:mt-0">
+                                <i data-lucide="check-circle" className="w-4 h-4"></i>
+                                <span>NO_TECH_SKILLS_NEEDED</span>
+                            </div>
+                        </div>
+
+                        {/* Bento Layout */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 md:grid-rows-2 gap-6 h-auto md:h-[650px]">
+                            
+                            {/* Cell 1: The Digital Foreman (Construction) */}
+                            <div className="glass-panel col-span-1 md:col-span-2 md:row-span-2 rounded-lg p-1 relative overflow-hidden group">
+                                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-navy-950/80 pointer-events-none z-10"></div>
+                                
+                                <div className="bg-navy-900 w-full h-full rounded border border-white/5 p-6 flex flex-col relative overflow-hidden">
+                                    {/* Header */}
+                                    <div className="flex justify-between items-center mb-6 z-20">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded bg-safety/10 flex items-center justify-center border border-safety/20">
+                                                <i data-lucide="hard-hat" className="w-6 h-6 text-safety"></i>
+                                            </div>
+                                            <div>
+                                                <h3 className="text-xl font-display font-bold text-white tracking-tight">The Automated Foreman</h3>
+                                                <p className="text-xs text-steel">For General Contractors</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-xs font-mono text-green-400 bg-green-400/10 border border-green-400/20 px-2 py-1 rounded">ACTIVE</span>
+                                    </div>
+
+                                    {/* Compliance Chase Simulation */}
+                                    <div className="flex-1 font-mono text-sm space-y-4 z-20 overflow-y-auto custom-scrollbar">
+                                        <div className="text-steel-dark text-xs border-b border-white/5 pb-2 mb-4">
+                                            // TASK: CHECKING INSURANCE DOCS
+                                        </div>
+                                        
+                                        {/* Step 1: System Alert */}
+                                        <div className="flex gap-4 group/item hover:bg-white/5 p-2 rounded transition-colors cursor-default">
+                                            <span className="text-steel-dark w-12 shrink-0">08:00</span>
+                                            <div className="flex-1">
+                                                <span className="text-blue-400 block mb-1">@System</span>
+                                                <p className="text-steel-light">Alert: Subcontractor "BuildCo" is missing Insurance papers.</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Step 2: Agent Action */}
+                                        <div className="flex gap-4 group/item hover:bg-white/5 p-2 rounded transition-colors cursor-default">
+                                            <span className="text-steel-dark w-12 shrink-0">08:01</span>
+                                            <div className="flex-1">
+                                                <span className="text-safety block mb-1">@Foreman_Agent</span>
+                                                <p className="text-steel-light">Sending SMS reminder to BuildCo...</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Step 3: Subcontractor Reply */}
+                                        <div className="flex gap-4 group/item hover:bg-white/5 p-2 rounded transition-colors cursor-default">
+                                            <span className="text-steel-dark w-12 shrink-0">08:15</span>
+                                            <div className="flex-1">
+                                                <span className="text-purple-400 block mb-1">@BuildCo (SMS)</span>
+                                                <p className="text-steel-light">Here is the photo of the document.</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Step 4: Vision AI */}
+                                        <div className="flex gap-4 group/item hover:bg-white/5 p-2 rounded transition-colors cursor-default">
+                                            <span className="text-steel-dark w-12 shrink-0">08:16</span>
+                                            <div className="flex-1">
+                                                <span className="text-safety block mb-1">@Foreman_Agent</span>
+                                                <div className="flex items-center gap-2">
+                                                     <i data-lucide="scan-eye" className="w-4 h-4"></i>
+                                                     <p className="text-steel-light">Scanning... Document Valid. Saved to Drive.</p>
+                                                </div>
+                                                <span className="text-green-500 text-xs mt-1 block">✔ TASK COMPLETE</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Scanline Effect */}
+                                    <div className="absolute top-0 left-0 w-full h-1 bg-safety/20 blur-sm animate-scan pointer-events-none z-0"></div>
+                                </div>
+                            </div>
+
+                            {/* Cell 2: Speed-to-Lead (Real Estate) */}
+                            <div className="glass-panel col-span-1 md:col-span-1 md:row-span-1 rounded-lg p-6 flex flex-col justify-between group overflow-hidden relative">
+                                <div>
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div>
+                                            <h3 className="text-lg font-bold text-white">Lead Responder</h3>
+                                            <p className="text-xs text-steel">For Realtors</p>
+                                        </div>
+                                        <i data-lucide="zap" className="w-5 h-5 text-safety"></i>
+                                    </div>
+                                    <div className="text-3xl font-display font-extrabold text-white mb-1">Instant</div>
+                                    <p className="text-xs text-steel-dark font-mono uppercase">Reply Speed</p>
+                                </div>
+                                
+                                <div className="mt-4 bg-navy-950/50 rounded p-3 border border-white/5 text-xs font-mono space-y-2">
+                                    <div className="flex justify-between text-steel-dark">
+                                        <span>New Lead In</span>
+                                        <span>10:42:01</span>
+                                    </div>
+                                    <div className="flex justify-between text-safety">
+                                        <span>SMS Sent</span>
+                                        <span>10:42:03</span>
+                                    </div>
+                                    <div className="flex justify-between text-white">
+                                        <span>Call Booked</span>
+                                        <span>10:45:00</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Cell 3: The Concierge (Hospitality) */}
+                            <div className="glass-panel col-span-1 md:col-span-1 md:row-span-1 rounded-lg p-6 relative group overflow-hidden flex flex-col">
+                                <div className="flex justify-between items-start z-10 relative mb-4">
+                                    <div>
+                                        <h3 className="text-lg font-bold text-white">The Concierge</h3>
+                                        <p className="text-xs text-steel mt-1">For Hotels</p>
+                                    </div>
+                                    <div className="w-10 h-10 rounded bg-white/5 flex items-center justify-center text-white border border-white/5">
+                                        <i data-lucide="bell" className="w-5 h-5"></i>
+                                    </div>
+                                </div>
+
+                                <div className="mt-auto bg-navy-950/80 p-4 rounded border border-white/10 relative">
+                                    <div className="absolute -top-3 right-4 bg-green-500 text-black text-[10px] font-bold px-2 py-0.5 rounded-full">UPSELL</div>
+                                    <p className="text-xs text-steel mb-2">"Would you like a late checkout for $40?"</p>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center text-[10px] text-purple-400">G</div>
+                                        <span className="text-white text-sm">"Yes please!"</span>
+                                    </div>
+                                    <div className="mt-3 text-xs text-green-400 font-mono border-t border-white/5 pt-2 flex justify-between">
+                                        <span>EXTRA REVENUE</span>
+                                        <span>+$40.00</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // 6. Process (Employment Agency Metaphor)
+        const Process = () => {
+            const [activeStep, setActiveStep] = useState(0);
+            
+            useEffect(() => {
+                const handleScroll = () => {
+                    const steps = document.querySelectorAll('.process-step');
+                    const triggerPoint = window.innerHeight * 0.7;
+                    
+                    steps.forEach((step, index) => {
+                        const rect = step.getBoundingClientRect();
+                        if (rect.top < triggerPoint) {
+                            setActiveStep(index + 1);
+                        }
+                    });
+                };
+                
+                window.addEventListener('scroll', handleScroll);
+                handleScroll(); // Check initially
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const steps = [
+                { id: "01", title: "Choose a Job", desc: "Browse the marketplace. Need a Project Manager? A Leasing Agent? Pick the role, not the software." },
+                { id: "02", title: "No Tech Setup", desc: "No complex charts. Just fill out a simple form (e.g., 'Enter Hotel Wifi Password')." },
+                { id: "03", title: "Set Your Limits", desc: "Give your agent a budget. Decide how much they are allowed to spend or negotiate." },
+                { id: "04", title: "Instant Start", desc: "We handle the rest. Your new digital employee clocks in and starts working immediately." }
+            ];
+
+            return (
+                <section className="py-24 bg-navy-900 relative overflow-hidden">
+                    <div className="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-12 sm:gap-24">
+                        <div className="hidden md:block sticky top-32 h-fit">
+                            <h2 className="font-display font-extrabold text-5xl lg:text-6xl text-white mb-6 leading-tight">
+                                STAFF UP <br />
+                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-safety to-yellow-200">IN MINUTES.</span>
+                            </h2>
+                            <p className="text-steel text-lg max-w-xs">
+                                Stop building automation.<br/>
+                                Start getting results.
+                            </p>
+                            <button className="mt-8 text-safety font-bold flex items-center gap-2 hover:gap-4 transition-all">
+                                VIEW OPEN JOBS <i data-lucide="arrow-right" className="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <div className="md:hidden mb-8">
+                            <h2 className="font-display font-extrabold text-4xl text-white">
+                                STAFF UP <span className="text-safety">IN MINUTES</span>
+                            </h2>
+                        </div>
+
+                        <div className="relative border-l border-white/10 pl-8 md:pl-12 space-y-16 md:space-y-24">
+                            <div 
+                                className="absolute left-[-1px] top-0 w-[2px] bg-safety transition-all duration-700 ease-out shadow-[0_0_15px_rgba(255,184,0,0.8)]"
+                                style={{ height: `${(activeStep / steps.length) * 100}%`, maxHeight: '100%' }}
+                            ></div>
+
+                            {steps.map((step, index) => (
+                                <div key={step.id} className={`process-step transition-all duration-700 ${index + 1 <= activeStep ? 'opacity-100 translate-y-0' : 'opacity-30 translate-y-8'}`}>
+                                    <div className="font-mono text-sm text-safety mb-2 tracking-wider">STEP {step.id}</div>
+                                    <h3 className={`text-2xl sm:text-3xl font-bold mb-3 ${index + 1 <= activeStep ? 'text-white' : 'text-steel'}`}>
+                                        {step.title}
+                                    </h3>
+                                    <p className="text-steel-light leading-relaxed max-w-sm">
+                                        {step.desc}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // 7. Footer
+        const Footer = () => (
+            <footer className="bg-[#020617] border-t border-white/5 pt-20 pb-10">
+                <div className="max-w-7xl mx-auto px-6">
+                    <div className="bg-navy-800 rounded-2xl p-8 sm:p-12 flex flex-col md:flex-row justify-between items-center mb-16 border border-white/5 relative overflow-hidden group">
+                        <div className="absolute inset-0 bg-grid-pattern opacity-[0.05]"></div>
+                        <div className="absolute right-0 top-0 w-64 h-64 bg-safety/5 rounded-full blur-3xl group-hover:bg-safety/10 transition-all duration-700"></div>
+                        
+                        <div className="text-center md:text-left mb-8 md:mb-0 relative z-10">
+                            <h2 className="font-display font-bold text-3xl text-white mb-2">No Risk. No Paperwork.</h2>
+                            <p className="text-steel">Real automation for real businesses.</p>
+                        </div>
+                        <button className="relative z-10 bg-white hover:bg-safety text-navy-950 font-bold px-8 py-4 rounded-sm transition-all duration-300 shadow-lg hover:shadow-safety/20">
+                            HIRE NOW
+                        </button>
+                    </div>
+                    
+                    <div className="flex flex-col md:flex-row justify-between items-end border-t border-white/5 pt-8 gap-6">
+                         <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 bg-safety rounded-sm flex items-center justify-center">
+                                <span className="font-display font-bold text-navy-900 text-xs">W</span>
+                            </div>
+                            <span className="font-display font-bold text-white text-sm">WORKFLO</span>
+                        </div>
+                        <p className="text-xs text-steel-dark font-mono">&copy; 2024 Workflo Inc. The Built World.</p>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        // Main App
+        const App = () => {
+            useEffect(() => {
+                lucide.createIcons();
+            }, []);
+
+            return (
+                <div className="antialiased selection:bg-safety selection:text-navy-900">
+                    <Navbar />
+                    <Hero />
+                    <BentoGrid />
+                    <Process />
+                    <Footer />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
